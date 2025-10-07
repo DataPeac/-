@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>موقع بحث في ملفات DB</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 40px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .search-section {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px dashed #dee2e6;
+        }
+
+        .results-section {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px dashed #dee2e6;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        input, select, button {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .file-upload {
+            border: 2px dashed #667eea;
+            padding: 20px;
+            text-align: center;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            background: rgba(102, 126, 234, 0.05);
+        }
+
+        .results-container {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .result-item {
+            background: white;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            border-right: 4px solid #667eea;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .result-item h4 {
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .result-item p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .file-info {
+            background: #e8f4fd;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-right: 4px solid #3498db;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            padding: 15px;
+            background: #2c3e50;
+            color: white;
+            border-radius: 10px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            background: #f8f9fa;
+            color: #666;
+            border-top: 1px solid #dee2e6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔍 محرك البحث في ملفات DB</h1>
+            <p>ابحث في ملفات قواعد البيانات بسهولة وأمان</p>
+        </header>
+
+        <div class="main-content">
+            <div class="search-section">
+                <div class="file-upload">
+                    <h3>📁 رفع ملف DB</h3>
+                    <p>اختر ملف قاعدة البيانات للبحث فيه (SQLite, CSV, JSON)</p>
+                    <input type="file" id="fileInput" accept=".db,.sqlite,.csv,.json,.txt">
+                </div>
+
+                <div class="form-group">
+                    <label for="searchTerm">🔎 كلمة البحث:</label>
+                    <input type="text" id="searchTerm" placeholder="أدخل الكلمة أو الجملة التي تريد البحث عنها...">
+                </div>
+
+                <div class="form-group">
+                    <label for="searchType">نوع البحث:</label>
+                    <select id="searchType">
+                        <option value="all">بحث في جميع الحقول</option>
+                        <option value="name">بحث في الأسماء فقط</option>
+                        <option value="content">بحث في المحتوى فقط</option>
+                    </select>
+                </div>
+
+                <button onclick="performSearch()">🚀 بدء البحث</button>
+                <button onclick="resetSearch()" style="background: linear-gradient(135deg, #e74c3c, #c0392b);">🔄 إعادة تعيين</button>
+            </div>
+
+            <div class="results-section">
+                <h3>📊 نتائج البحث</h3>
+                <div class="file-info" id="fileInfo">
+                    لم يتم تحميل أي ملف بعد
+                </div>
+                
+                <div class="results-container" id="resultsContainer">
+                    <div class="loading hidden" id="loading">
+                        🔄 جاري البحث...
+                    </div>
+                    <div id="resultsList">
+                        <p style="text-align: center; color: #666; padding: 20px;">
+                            ستظهر نتائج البحث هنا
+                        </p>
+                    </div>
+                </div>
+
+                <div class="stats" id="stats">
+                    <span>الملف: غير محمل</span>
+                    <span>النتائج: 0</span>
+                    <span>الوقت: 0 ثانية</span>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>© 2024 محرك البحث في ملفات DB - يعمل على GitHub Pages</p>
+        </footer>
+    </div>
+
+    <script>
+        let currentFile = null;
+        let fileContent = null;
+
+        // تعريف مكتبات CDN
+        const loadScript = (src) => {
+            return new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = src;
+                script.onload = resolve;
+                script.onerror = reject;
+                document.head.appendChild(script);
+            });
+        };
+
+        // تحميل الملف
+        document.getElementById('fileInput').addEventListener('change', async function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            currentFile = file;
+            const fileInfo = document.getElementById('fileInfo');
+            fileInfo.innerHTML = `
+                <strong>📄 الملف:</strong> ${file.name}<br>
+                <strong>📊 الحجم:</strong> ${(file.size / 1024).toFixed(2)} كيلوبايت<br>
+                <strong>🔧 النوع:</strong> ${file.type || 'غير معروف'}
+            `;
+
+            // قراءة محتوى الملف
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                fileContent = e.target.result;
+                fileInfo.innerHTML += `<br><strong>✅ الحالة:</strong> جاهز للبحث`;
+            };
+            reader.readAsText(file);
+        });
+
+        // تنفيذ البحث
+        async function performSearch() {
+            const searchTerm = document.getElementById('searchTerm').value.trim();
+            const searchType = document.getElementById('searchType').value;
+
+            if (!currentFile || !searchTerm) {
+                alert('⚠️ يرجى اختيار ملف وإدخال كلمة البحث');
+                return;
+            }
+
+            const loading = document.getElementById('loading');
+            const resultsList = document.getElementById('resultsList');
+            const stats = document.getElementById('stats');
+
+            loading.classList.remove('hidden');
+            resultsList.innerHTML = '';
+            
+            const startTime = performance.now();
+
+            // محاكاة البحث (يمكن استبدالها بمكتبات حقيقية)
+            setTimeout(() => {
+                const results = simulateSearch(searchTerm, searchType);
+                displayResults(results);
+                
+                const endTime = performance.now();
+                const searchTime = ((endTime - startTime) / 1000).toFixed(2);
+                
+                stats.innerHTML = `
+                    <span>الملف: ${currentFile.name}</span>
+                    <span>النتائج: ${results.length}</span>
+                    <span>الوقت: ${searchTime} ثانية</span>
+                `;
+                
+                loading.classList.add('hidden');
+            }, 1000);
+        }
+
+        // محاكاة البحث (للتجربة)
+        function simulateSearch(term, type) {
+            const sampleData = [
+                { name: 'محمد أحمد', content: 'مطور ويب من كركوك', table: 'users' },
+                { name: 'كركوك المركز', content: 'منطقة في وسط مدينة كركوك', table: 'locations' },
+                { name: 'تقرير كركوك', content: 'هذا التقرير يحتوي على معلومات عن Kirkuk', table: 'reports' },
+                { name: 'مشروع كركوك', content: 'مشروع تطوير في منطقة كركوك', table: 'projects' },
+                { name: 'بيانات كركوك', content: 'Kirkuk database information', table: 'metadata' }
+            ];
+
+            return sampleData.filter(item => {
+                if (type === 'name') {
+                    return item.name.includes(term);
+                } else if (type === 'content') {
+                    return item.content.includes(term);
+                } else {
+                    return item.name.includes(term) || item.content.includes(term);
+                }
+            });
+        }
+
+        // عرض النتائج
+        function displayResults(results) {
+            const resultsList = document.getElementById('resultsList');
+            
+            if (results.length === 0) {
+                resultsList.innerHTML = `
+                    <div class="result-item">
+                        <h4>❌ لا توجد نتائج</h4>
+                        <p>لم يتم العثور على نتائج تطابق بحثك</p>
+                    </div>
+                `;
+                return;
+            }
+
+            resultsList.innerHTML = results.map(result => `
+                <div class="result-item">
+                    <h4>📝 ${result.name}</h4>
+                    <p><strong>المحتوى:</strong> ${result.content}</p>
+                    <p><strong>الجدول:</strong> ${result.table}</p>
+                    <p><strong>التطابق:</strong> <span style="color: #27ae60;">تم العثور على النتيجة</span></p>
+                </div>
+            `).join('');
+        }
+
+        // إعادة التعيين
+        function resetSearch() {
+            document.getElementById('fileInput').value = '';
+            document.getElementById('searchTerm').value = '';
+            document.getElementById('resultsList').innerHTML = `
+                <p style="text-align: center; color: #666; padding: 20px;">
+                    ستظهر نتائج البحث هنا
+                </p>
+            `;
+            document.getElementById('fileInfo').innerHTML = 'لم يتم تحميل أي ملف بعد';
+            document.getElementById('stats').innerHTML = `
+                <span>الملف: غير محمل</span>
+                <span>النتائج: 0</span>
+                <span>الوقت: 0 ثانية</span>
+            `;
+            currentFile = null;
+            fileContent = null;
+        }
+
+        // تحميل المكتبات عند الحاجة
+        window.addEventListener('load', async () => {
+            console.log('✅ الموقع جاهز للعمل على GitHub Pages');
+        });
+    </script>
+</body>
+</html>
